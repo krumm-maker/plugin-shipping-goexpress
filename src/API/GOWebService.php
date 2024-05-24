@@ -10,7 +10,7 @@ class GOWebService extends \SoapClient
      * @var integer
      * @todo Increase version number upon new release
      */
-    const CLIENT_ID = 1014;
+    const CLIENT_ID = 1015;
 
     /**
      * @var array $classmap The defined classes

@@ -20,6 +20,8 @@ use Plenty\Modules\Order\Property\Models\OrderPropertyType;
 use Plenty\Modules\Order\Shipping\Countries\Contracts\CountryRepositoryContract;
 use Plenty\Modules\Order\Shipping\Countries\Models\Country;
 use Plenty\Modules\Order\Shipping\PackageType\Contracts\ShippingPackageTypeRepositoryContract;
+use Plenty\Modules\Order\Shipping\Package\Contracts\OrderShippingPackageItemsRepositoryContract;
+use Plenty\Modules\Item\Variation\Contracts\VariationRepositoryContract;
 use Plenty\Modules\System\Models\Webstore;
 use Plenty\Plugin\ConfigRepository;
 use Plenty\Plugin\Log\Loggable;
@@ -545,13 +547,14 @@ class GoExpressFactory
     }
 
     /**
+     * @param integer $orderId
      * @param array $packages
      * @return self
      */
-    public function setSendungsPosition($packages): self
+    public function setSendungsPosition($orderId, $packages): self
     {
         // package sums
-        $firstPackageName = self::DEFAULT_PACKAGE_NAME;
+        $packageName = self::DEFAULT_PACKAGE_NAME;
         $packageWeights = 0.0; // kilograms
 
         // iterating through packages
@@ -559,7 +562,7 @@ class GoExpressFactory
         foreach ($packages as $key => $package) {
             if ($packageCount === 0) {
                 $packageType = $this->shippingPackageTypeRepositoryContract->findShippingPackageTypeById($package->packageId);
-                $firstPackageName = $packageType->name;
+                $packageName = $packageType->name;
             }
             if ($package->weight) {
                 $packageWeights += $package->weight / 1000;
@@ -567,16 +570,48 @@ class GoExpressFactory
             $packageCount++;
         }
 
+        if ($this->isOverwritePackageNameByVariationEnabled()) {
+            $orderShippingPackageItemsRepository = pluginApp(OrderShippingPackageItemsRepositoryContract::class);
+            $variationRepository = pluginApp(VariationRepositoryContract::class);
+            $variationNumbers = [];
+            foreach ($packages as $key => $package) {
+                foreach ($orderShippingPackageItemsRepository->getItemsFromPackagesForOrder($orderId)->toArray() as $item) {
+                    $this->getLogger(__METHOD__)->debug('GoExpress::Plenty.OrderShippingPackageItems', [
+                        'item' => json_encode($item),
+                    ]);
+                    $variation = $variationRepository->findById($item['variationId']);
+                    $this->getLogger(__METHOD__)->debug('GoExpress::Plenty.Variation', [
+                        'variation' => json_encode($variation)
+                    ]);
+                    $variationNumbers[] = $variation->number;
+                }
+            }
+            $packageName = implode(',', $variationNumbers);
+        }
+
         /** @var SendungsPosition $instance */
         $parcelData = pluginApp(SendungsPosition::class, [
             $packageCount,
             $packageWeights ? $packageWeights : $this->getMinimumFallbackWeight(),
-            $firstPackageName
+            $packageName
         ]);
 
         $this->SendungsPosition = $parcelData;
 
         return $this;
+    }
+
+    /**
+     * @return boolean
+     */
+    public function isOverwritePackageNameByVariationEnabled(): bool
+    {
+        $overwritePackageNameByVariation = $this->config->get('GoExpress.shipping.overwritePackageNameByVariation');
+        if ($overwritePackageNameByVariation === 'true') {
+            return true;
+        }
+
+        return false;
     }
 
     /**
