@@ -571,7 +571,9 @@ class GoExpressFactory
         }
 
         if ($this->isOverwritePackageNameByVariationEnabled()) {
+            /** @var OrderShippingPackageItemsRepositoryContract $orderShippingPackageItemsRepository */
             $orderShippingPackageItemsRepository = pluginApp(OrderShippingPackageItemsRepositoryContract::class);
+            /** @var VariationRepositoryContract $variationRepository */
             $variationRepository = pluginApp(VariationRepositoryContract::class);
             $variationNumbers = [];
             foreach ($packages as $key => $package) {
