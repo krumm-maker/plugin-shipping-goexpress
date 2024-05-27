@@ -32,6 +32,6 @@ class SendungsPosition
   {
     $this->AnzahlPackstuecke = $AnzahlPackstuecke;
     $this->Gewicht = $Gewicht;
-    $this->Inhalt = substr($Inhalt, 0, 40);
+    $this->Inhalt = $Inhalt;
   }
 }

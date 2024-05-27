@@ -577,7 +577,7 @@ class GoExpressFactory
             $variationRepository = pluginApp(VariationRepositoryContract::class);
             $variationNumbers = [];
             foreach ($packages as $key => $package) {
-                foreach ($orderShippingPackageItemsRepository->getItemsForPackage($package->packageId)->toArray() as $item) {
+                foreach ($orderShippingPackageItemsRepository->getItemsFromPackagesForOrder($orderId)->toArray() as $item) {
                     $this->getLogger(__METHOD__)->debug('GoExpress::Plenty.OrderShippingPackageItems', [
                         'item' => json_encode($item),
                     ]);
