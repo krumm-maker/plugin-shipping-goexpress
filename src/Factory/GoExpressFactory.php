@@ -576,18 +576,17 @@ class GoExpressFactory
             /** @var VariationRepositoryContract $variationRepository */
             $variationRepository = pluginApp(VariationRepositoryContract::class);
             $variationNumbers = [];
-            foreach ($packages as $key => $package) {
-                foreach ($orderShippingPackageItemsRepository->getItemsFromPackagesForOrder($orderId)->toArray() as $item) {
-                    $this->getLogger(__METHOD__)->debug('GoExpress::Plenty.OrderShippingPackageItems', [
-                        'item' => json_encode($item),
-                    ]);
-                    $variation = $variationRepository->findById($item['variationId']);
-                    $this->getLogger(__METHOD__)->debug('GoExpress::Plenty.Variation', [
-                        'variation' => json_encode($variation)
-                    ]);
-                    $variationNumbers[] = $variation->number;
-                }
+            foreach ($orderShippingPackageItemsRepository->getItemsFromPackagesForOrder($orderId)->toArray() as $item) {
+                $this->getLogger(__METHOD__)->debug('GoExpress::Plenty.OrderShippingPackageItems', [
+                    'item' => json_encode($item),
+                ]);
+                $variation = $variationRepository->findById($item['variationId']);
+                $this->getLogger(__METHOD__)->debug('GoExpress::Plenty.Variation', [
+                    'variation' => json_encode($variation)
+                ]);
+                $variationNumbers[] = $variation->number;
             }
+            $variationNumbers = array_unique($variationNumbers);
             $packageName = implode(',', $variationNumbers);
         }
 
