@@ -216,6 +216,10 @@
         "shipping.enablePhoneNumberOnShippingLabel": {
           "type": "checkBox",
           "label": "Config.ShippingEnablePhoneNumberOnShippingLabel"
+        },
+        "shipping.overwritePackageNameByVariation": {
+          "type": "checkBox",
+          "label": "Config.ShippingOverwritePackageNameByVariation"
         }
       }
     },

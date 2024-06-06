@@ -140,7 +140,7 @@ class ShippingController extends Controller
 
 			// gets order shipping packages from current order
 			$packages = $this->orderShippingPackage->listOrderShippingPackages($orderId);
-			$this->factory->setSendungsPosition($packages);
+			$this->factory->setSendungsPosition($orderId, $packages);
 
 			// customer reference
 			$this->factory->setKundenreferenz($orderId);
