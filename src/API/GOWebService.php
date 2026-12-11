@@ -29,26 +29,14 @@ class GOWebService extends \SoapClient
     ];
 
     /**
-     * @var array $wsdlFiles
-     * @access private
-     */
-    private static $wsdlFiles = [
-        'DEMO' => 'https://wsdemo.ax4.com/ws/4020/GOSchaefer/SendungsDaten',
-        'FINAL' => 'https://webservice.ax4.com/ws/4020/GOSchaefer/SendungsDaten'
-    ];
-
-    /**
      * @param array $options A array of config values
      * @param string $mode The environment to use (DEMO|FINAL)
      * @access public
      */
     public function __construct(array $options = [], $mode = 'DEMO')
     {
-        if (isset($options['wsdl']) === false) {
-            $wsdl = self::$wsdlFiles[$mode] . '?wsdl';
-        } else {
-            $wsdl = $options['wsdl'][$mode] . '?wsdl';
-        }
+        $wsdl = self::wsdlUrl((string)($options['wsdl'][$mode] ?? ''));
+        unset($options['wsdl']);
 
         foreach (self::$classmap as $key => $value) {
             if (!isset($options['classmap'][$key])) {
@@ -64,6 +52,23 @@ class GOWebService extends \SoapClient
         $options['trace'] = 1;
 
         parent::__construct($wsdl, $options);
+    }
+
+    /**
+     * Builds the WSDL address from the configured URL.
+     * A URL that already points to a WSDL (e.g. https://soap.general-overnight.com/ws/soap.wsdl)
+     * is used as is, otherwise "?wsdl" is appended (old ax4 endpoints).
+     *
+     * @param string $url
+     * @return string
+     */
+    public static function wsdlUrl(string $url): string
+    {
+        $url = trim($url);
+        if (stripos($url, 'wsdl') !== false) {
+            return $url;
+        }
+        return $url . '?wsdl';
     }
 
     /**

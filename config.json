@@ -32,7 +32,7 @@
                 "label": "Config.GlobalDemoWebserviceUri",
                 "required": true,
                 "options": {
-                  "defaultValue": "https://wsdemo.ax4.com/ws/4020/GOGenericWS/SendungsDaten"
+                  "defaultValue": "https://soap-test.general-overnight.com/ws/soap.wsdl"
                 }
               },
               "global.container.webserviceFinalUri": {
@@ -40,7 +40,7 @@
                 "label": "Config.GlobalFinalWebserviceUri",
                 "required": true,
                 "options": {
-                  "defaultValue": "https://webservice.ax4.com/ws/4020/GOGenericWS/SendungsDaten"
+                  "defaultValue": "https://soap.general-overnight.com/ws/soap.wsdl"
                 }
               }
             }
@@ -239,8 +239,12 @@
           "required": true,
           "label": "Config.AdvancedPDFLabelTag",
           "options": {
-            "defaultValue": "Routerlabel",
+            "defaultValue": "Frachtbrief",
             "selectBoxValues": [
+              {
+                "value": "Frachtbrief",
+                "caption": "Config.AdvancedPDFLabelTagFrachtbrief"
+              },
               {
                 "value": "Routerlabel",
                 "caption": "Config.AdvancedPDFLabelTagRouterlabel"
