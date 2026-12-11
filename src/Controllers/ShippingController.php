@@ -160,7 +160,16 @@ class ShippingController extends Controller
 				$this->getLogger(__METHOD__)->debug('GoExpress::Webservice.SendungsErstellung', ['shipment' => json_encode($shipment)]);
 
 				$shipmentItems = [];
-				if (isset($shipment->Sendung)) {
+				if (isset($shipment->Sendung) && $this->isDraft($shipment->Sendung->SendungsnummerAX4)) {
+					// GO! created only a draft in the customer portal (e.g. pickup date in the past)
+					$this->getLogger(__METHOD__)->error('GoExpress::Webservice.Draft', ['draft' => $shipment->Sendung->SendungsnummerAX4]);
+					$this->createOrderResult[$orderId] = $this->buildResultArray(
+						false,
+						'GO! hat nur einen Entwurf angelegt (' . $shipment->Sendung->SendungsnummerAX4 . '). Bitte im GO!-Kundenportal prüfen und dort abschließen oder löschen, nicht erneut anmelden.',
+						false,
+						[]
+					);
+				} else if (isset($shipment->Sendung)) {
 					// request labels
 					$labelData = pluginApp(PDFLabelAnfrage::class, [
 						$shipment->Sendung->SendungsnummerAX4
@@ -193,7 +202,12 @@ class ShippingController extends Controller
 				}
 			} catch (\SoapFault $soapFault) {
 				$this->getLogger(__METHOD__)->critical('GoExpress::Webservice.SOAPerr', ['soapFault' => json_encode($soapFault)]);
-				$this->handleSoapFault($soapFault);
+				$this->createOrderResult[$orderId] = $this->buildResultArray(
+					false,
+					'GO!-Fehler: ' . $soapFault->getMessage(),
+					false,
+					[]
+				);
 			}
 		}
 
@@ -411,15 +425,16 @@ class ShippingController extends Controller
 	{
 		$shipmentData = array_shift($response->Sendung);
 
-		if ($this->factory->getPDFLabelFormat() === 'RouterlabelZebra') {
-			$PDFLabel = $shipmentData->PDFs->RouterlabelZebra;
-		} else {
-			$PDFLabel = $shipmentData->PDFs->Routerlabel;
+		// New GO! interface: the PDF comes in "Frachtbrief", "Routerlabel" stays empty
+		$format = $this->factory->getPDFLabelFormat();
+		$PDFLabel = $shipmentData->PDFs->{$format} ?? null;
+		if (!strlen((string)$PDFLabel) && $format !== 'RouterlabelZebra') {
+			$PDFLabel = $shipmentData->PDFs->Frachtbrief ?: $shipmentData->PDFs->Routerlabel;
 		}
 
 		$shipmentItems = [];
 
-		if (strlen($shipmentData->Frachtbriefnummer) > 0 && isset($PDFLabel)) {
+		if (strlen($shipmentData->Frachtbriefnummer) > 0 && strlen((string)$PDFLabel) > 0) {
 			$shipmentNumber = $shipmentData->Frachtbriefnummer;
 			$this->getLogger(__METHOD__)->debug('GoExpress::Webservice.S3Storage', ['length' => strlen($PDFLabel)]);
 			$storageObject = $this->saveLabelToS3(
@@ -442,15 +457,13 @@ class ShippingController extends Controller
 	}
 
 	/**
-	 * @param $soapFault
+	 * GO! returns a number starting with "draft" if it only created a draft
+	 *
+	 * @param mixed $shipmentNumber
+	 * @return bool
 	 */
-	private function handleSoapFault($soapFault)
+	private function isDraft($shipmentNumber): bool
 	{
-		echo $soapFault;
-		echo $this->webservice->getLastRequest();
-		echo $this->webservice->getLastRequestHeaders();
-		echo $this->webservice->getLastResponse();
-		echo $this->webservice->getLastResponseHeaders();
-		exit;
+		return stripos((string)$shipmentNumber, 'draft') === 0;
 	}
 }
