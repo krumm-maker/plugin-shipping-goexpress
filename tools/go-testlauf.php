@@ -49,13 +49,36 @@ $results = [];
 
 function client(string $wsdlUrl, string $user, string $pass): GOWebService
 {
-    return new GOWebService([
+    $options = [
         'wsdl' => ['DEMO' => $wsdlUrl],
         'login' => $user,
         'password' => $pass,
         'cache_wsdl' => WSDL_CACHE_NONE,
         'exceptions' => true,
-    ], 'DEMO');
+    ];
+    // SoapClient liest HTTPS_PROXY nicht selbst; hinter einem Proxy (z. B. Cloud-Umgebung) mitgeben.
+    // Fuer das Laden der WSDL braucht der Stream die Anmeldung als Header, da er den Proxy-Weg nimmt.
+    $proxy = getenv('HTTPS_PROXY') ?: getenv('https_proxy');
+    if ($proxy && ($p = parse_url($proxy)) && isset($p['host'], $p['port'])) {
+        $options['proxy_host'] = $p['host'];
+        $options['proxy_port'] = (int)$p['port'];
+        $ssl = [];
+        foreach (['SSL_CERT_FILE', 'CURL_CA_BUNDLE'] as $env) {
+            if (($ca = getenv($env)) && is_file($ca)) {
+                $ssl['cafile'] = $ca;
+                break;
+            }
+        }
+        $options['stream_context'] = stream_context_create([
+            'http' => [
+                'proxy' => 'tcp://' . $p['host'] . ':' . $p['port'],
+                'request_fulluri' => false,
+                'header' => 'Authorization: Basic ' . base64_encode("$user:$pass"),
+            ],
+            'ssl' => $ssl,
+        ]);
+    }
+    return new GOWebService($options, 'DEMO');
 }
 
 function save(string $outDir, string $name, ?GOWebService $ws): void
