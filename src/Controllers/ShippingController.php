@@ -108,8 +108,16 @@ class ShippingController extends Controller
 		$orderIds = $this->getOpenOrderIds($orderIds);
 		$shipmentDate = date('Y-m-d');
 
-		// Initialize the webservice
-		$this->webservice = $this->factory->getWebserviceInstance();
+		// Initialize the webservice (loads the WSDL; wrong credentials end here with HTTP 401)
+		try {
+			$this->webservice = $this->factory->getWebserviceInstance();
+		} catch (\SoapFault $soapFault) {
+			$this->getLogger(__METHOD__)->critical('GoExpress::Webservice.SOAPerr', ['soapFault' => json_encode($soapFault)]);
+			foreach ($orderIds as $orderId) {
+				$this->createOrderResult[$orderId] = $this->buildResultArray(false, $this->initErrorMessage($soapFault), false, []);
+			}
+			return $this->createOrderResult;
+		}
 
 		// Initialize the factory
 		$this->factory->init();
@@ -122,7 +130,13 @@ class ShippingController extends Controller
 
 			// warehouse specific registering
 			if ($this->factory->isWarehouseSenderEnabled()) {
-				$this->webservice = $this->factory->getWebserviceInstanceForWarehouse($order->client, $order->warehouseSenderId);
+				try {
+					$this->webservice = $this->factory->getWebserviceInstanceForWarehouse($order->client, $order->warehouseSenderId);
+				} catch (\SoapFault $soapFault) {
+					$this->getLogger(__METHOD__)->critical('GoExpress::Webservice.SOAPerr', ['soapFault' => json_encode($soapFault)]);
+					$this->createOrderResult[$orderId] = $this->buildResultArray(false, $this->initErrorMessage($soapFault), false, []);
+					continue;
+				}
 				$this->factory->overwriteAbholadresseFromWarehouse($order->warehouseSender);
 			}
 
@@ -161,11 +175,11 @@ class ShippingController extends Controller
 
 				$shipmentItems = [];
 				if (isset($shipment->Sendung) && $this->isDraft($shipment->Sendung->SendungsnummerAX4)) {
-					// GO! created only a draft in the customer portal (e.g. pickup date in the past)
+					// GO! created only a draft in the customer portal (e.g. pickup date in the past or invalid postcode)
 					$this->getLogger(__METHOD__)->error('GoExpress::Webservice.Draft', ['draft' => $shipment->Sendung->SendungsnummerAX4]);
 					$this->createOrderResult[$orderId] = $this->buildResultArray(
 						false,
-						'GO! hat nur einen Entwurf angelegt (' . $shipment->Sendung->SendungsnummerAX4 . '). Bitte im GO!-Kundenportal prüfen und dort abschließen oder löschen, nicht erneut anmelden.',
+						'GO! hat nur einen Entwurf angelegt (' . $shipment->Sendung->SendungsnummerAX4 . '), meist wegen ungültiger Daten wie PLZ oder Abholdatum. Bitte im GO!-Kundenportal prüfen und dort abschließen oder löschen, nicht erneut anmelden.',
 						false,
 						[]
 					);
@@ -425,7 +439,7 @@ class ShippingController extends Controller
 	{
 		$shipmentData = array_shift($response->Sendung);
 
-		// New GO! interface: the PDF comes in "Frachtbrief", "Routerlabel" stays empty
+		// New GO! interface: the PDF comes in "Frachtbrief"; per docs "Routerlabel" stays empty (test system 12/2026 still fills it with the same PDF)
 		$format = $this->factory->getPDFLabelFormat();
 		if ($format === 'RouterlabelZebra') {
 			$PDFLabel = $shipmentData->PDFs->RouterlabelZebra;
@@ -460,6 +474,18 @@ class ShippingController extends Controller
 			);
 		}
 		return $shipmentItems;
+	}
+
+	/**
+	 * Message for a failed webservice initialisation. GO! answers wrong credentials with
+	 * HTTP 401 "Invalid credentials" (no SOAP fault), so PHP only reports that the WSDL could not be loaded.
+	 *
+	 * @param \SoapFault $soapFault
+	 * @return string
+	 */
+	private function initErrorMessage(\SoapFault $soapFault): string
+	{
+		return 'GO!-Webservice nicht erreichbar oder Anmeldung abgelehnt. Bitte Benutzer, Passwort und URL in der Plugin-Konfiguration prüfen. (' . trim($soapFault->getMessage()) . ')';
 	}
 
 	/**
