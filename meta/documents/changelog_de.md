@@ -5,7 +5,8 @@
 ### Geändert
 - Neue GO!-SOAP-Schnittstelle (general-overnight.com, Umstellung bis 31.01.2027): Standard-URLs auf `soap-test`/`soap.general-overnight.com/ws/soap.wsdl`; eine URL mit „wsdl“ wird unverändert benutzt, sonst wird `?wsdl` angehängt. Die alten ax4-Adressen sind nicht mehr fest im Code
 - Label kommt jetzt aus dem Element „Frachtbrief“ (neue Standard-Einstellung), weil „Routerlabel“ leer bleibt
-- Gewicht wird auf 2 Nachkommastellen gerundet
+- Gewicht wird immer mit Punkt und genau 2 Nachkommastellen übertragen (z. B. `10.00`)
+- Die URL `…/ws/soap` aus der GO!-Mail kann direkt eingetragen werden, die WSDL wird dann unter `…/ws/soap.wsdl` geladen
 
 ### Behoben
 - Legt GO! nur einen Entwurf an (`draft…`), meldet das Plugin das verständlich, statt ein Label anzufordern und hart abzubrechen

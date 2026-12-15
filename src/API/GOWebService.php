@@ -57,7 +57,7 @@ class GOWebService extends \SoapClient
     /**
      * Builds the WSDL address from the configured URL.
      * A URL that already points to a WSDL (e.g. https://soap.general-overnight.com/ws/soap.wsdl)
-     * is used as is, otherwise "?wsdl" is appended (old ax4 endpoints).
+     * is used as is, the new endpoint .../ws/soap gets ".wsdl", otherwise "?wsdl" is appended (old ax4 endpoints).
      *
      * @param string $url
      * @return string
@@ -67,6 +67,10 @@ class GOWebService extends \SoapClient
         $url = trim($url);
         if (stripos($url, 'wsdl') !== false) {
             return $url;
+        }
+        // New GO! interface: endpoint .../ws/soap, WSDL at .../ws/soap.wsdl
+        if (preg_match('#/ws/soap/?$#i', $url)) {
+            return rtrim($url, '/') . '.wsdl';
         }
         return $url . '?wsdl';
     }

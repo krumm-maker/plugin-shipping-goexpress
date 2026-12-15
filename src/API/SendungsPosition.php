@@ -11,7 +11,7 @@ class SendungsPosition
   public $AnzahlPackstuecke = null;
 
   /**
-   * @var float $Gewicht
+   * @var string $Gewicht
    * @access public
    */
   public $Gewicht = null;
@@ -31,7 +31,8 @@ class SendungsPosition
   public function __construct($AnzahlPackstuecke, $Gewicht, $Inhalt)
   {
     $this->AnzahlPackstuecke = $AnzahlPackstuecke;
-    $this->Gewicht = $Gewicht;
+    // GO! expects a decimal with a dot and at most 2 decimal places (e.g. 10.00)
+    $this->Gewicht = sprintf('%.2F', (float)$Gewicht);
     $this->Inhalt = substr($Inhalt, 0, 40);
   }
 }

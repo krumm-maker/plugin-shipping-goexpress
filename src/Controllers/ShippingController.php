@@ -427,9 +427,15 @@ class ShippingController extends Controller
 
 		// New GO! interface: the PDF comes in "Frachtbrief", "Routerlabel" stays empty
 		$format = $this->factory->getPDFLabelFormat();
-		$PDFLabel = $shipmentData->PDFs->{$format} ?? null;
+		if ($format === 'RouterlabelZebra') {
+			$PDFLabel = $shipmentData->PDFs->RouterlabelZebra;
+		} else if ($format === 'Routerlabel') {
+			$PDFLabel = $shipmentData->PDFs->Routerlabel;
+		} else {
+			$PDFLabel = $shipmentData->PDFs->Frachtbrief;
+		}
 		if (!strlen((string)$PDFLabel) && $format !== 'RouterlabelZebra') {
-			$PDFLabel = $shipmentData->PDFs->Frachtbrief ?: $shipmentData->PDFs->Routerlabel;
+			$PDFLabel = strlen((string)$shipmentData->PDFs->Frachtbrief) ? $shipmentData->PDFs->Frachtbrief : $shipmentData->PDFs->Routerlabel;
 		}
 
 		$shipmentItems = [];
