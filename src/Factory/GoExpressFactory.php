@@ -570,6 +570,9 @@ class GoExpressFactory
             $packageCount++;
         }
 
+        // GO! accepts at most 2 decimal places, otherwise only a draft is created
+        $packageWeights = round($packageWeights, 2);
+
         if ($this->isOverwritePackageNameByVariationEnabled()) {
             /** @var OrderShippingPackageItemsRepositoryContract $orderShippingPackageItemsRepository */
             $orderShippingPackageItemsRepository = pluginApp(OrderShippingPackageItemsRepositoryContract::class);
